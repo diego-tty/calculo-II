@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cálculo Vectorial 3D — Marco de Frenet-Serret</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="src/styles.css">
+
+</head>
+
+<body>
+  <div id="viewport-container"></div>
+  <div id="labels-layer"></div>
+
+  <aside class="hud-panel panel-controls" id="panel-controls" aria-label="Controles de simulación">
+    <div class="panel-header">
+      <div class="panel-title-group">
+        <span class="panel-kicker">Cálculo Vectorial 3D</span>
+        <h1 class="panel-title">Trayectoria y Marco TNB</h1>
+      </div>
+      <button type="button" class="btn btn-compact" id="btn-open-guide" title="Abrir guía de conceptos matemáticos">
+        Guía
+      </button>
+    </div>
+
+    <div class="panel-body">
+      <div class="control-section">
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btn-play-pause">Pausar</button>
+          <button type="button" class="btn" id="btn-reset">Reiniciar</button>
+        </div>
+      </div>
+
+      <div class="control-section">
+        <label class="field-label" for="select-curve">
+          <span>Función vectorial r(t)</span>
+          <span class="mono-value" id="curve-domain-label">t ∈ [0, 4π]</span>
+        </label>
+        <select id="select-curve" class="select-input">
+          <option value="conicalHelix">Hélice Cónica Ascendente</option>
+          <option value="torusKnot">Nudo Toroidal (2, 3)</option>
+          <option value="sinusoidalSpiral">Espiral Sinusoidal 3D</option>
+        </select>
+        <div class="curve-equation-box" id="curve-equation-display">
+          r(t) = ((1.2 + 0.32t)cos t, 0.55t - 3.4, (1.2 + 0.32t)sen t)
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div class="control-section">
+        <label class="field-label" for="slider-t">
+          <span>Parámetro t</span>
+          <span class="mono-value" id="label-t-slider">0.00 rad</span>
+        </label>
+        <input type="range" id="slider-t" min="0" max="1" step="0.0005" value="0" />
+      </div>
+
+      <div class="control-section">
+        <label class="field-label" for="slider-speed">
+          <span>Velocidad paramétrica dt/ds</span>
+          <span class="mono-value" id="label-speed">1.00x</span>
+        </label>
+        <input type="range" id="slider-speed" min="0.1" max="2.5" step="0.05" value="1.0" />
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div class="control-section">
+        <span class="field-label">Capas de visualización</span>
+        <div class="checkbox-grid">
+          <label class="checkbox-item">
+            <input type="checkbox" id="chk-vector-t" checked />
+            <span class="swatch swatch--t"></span>
+            <span>Vector T(t)</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="chk-vector-n" checked />
+            <span class="swatch swatch--n"></span>
+            <span>Vector N(t)</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="chk-vector-b" checked />
+            <span class="swatch swatch--b"></span>
+            <span>Vector B(t)</span>
+          </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="chk-labels" checked />
+            <span>Etiquetas TNB</span>
+          </label>
+          <label class="checkbox-item" style="grid-column: 1 / -1;">
+            <input type="checkbox" id="chk-trail" checked />
+            <span>Diferenciar tramo recorrido</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="hud-panel panel-telemetry is-hidden-mobile" id="panel-telemetry"
+    aria-label="Valores matemáticos en tiempo real">
+    <div class="panel-header">
+      <div class="panel-title-group">
+        <span class="panel-kicker">Análisis Diferencial</span>
+        <h2 class="panel-title">Estado Matemático Instantáneo</h2>
+      </div>
+      <span class="mono-value" id="telemetry-progress">0.0%</span>
+    </div>
+
+    <div class="panel-body">
+      <div class="telemetry-group">
+        <div class="telemetry-row">
+          <span class="telemetry-symbol">t</span>
+          <span class="telemetry-data" id="val-t">0.000 rad (0.00 π)</span>
+        </div>
+        <div class="telemetry-row">
+          <span class="telemetry-symbol">r(t)</span>
+          <span class="telemetry-data" id="val-r">( 0.00, 0.00, 0.00)</span>
+        </div>
+        <div class="telemetry-row">
+          <span class="telemetry-symbol">r'(t)</span>
+          <span class="telemetry-data" id="val-dr">( 0.00, 0.00, 0.00)</span>
+        </div>
+        <div class="telemetry-subnote">
+          <span>Rapidez escalar ||r'(t)||</span>
+          <span class="mono-value" id="val-speed-norm">0.000 u/rad</span>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div class="telemetry-group">
+        <div class="telemetry-row telemetry-row--accent-t">
+          <span class="telemetry-symbol telemetry-symbol--t">T(t)</span>
+          <span class="telemetry-data" id="val-T">( 0.000, 0.000, 0.000)</span>
+        </div>
+        <div class="telemetry-row telemetry-row--accent-n">
+          <span class="telemetry-symbol telemetry-symbol--n">N(t)</span>
+          <span class="telemetry-data" id="val-N">( 0.000, 0.000, 0.000)</span>
+        </div>
+        <div class="telemetry-row telemetry-row--accent-b">
+          <span class="telemetry-symbol telemetry-symbol--b">B(t)</span>
+          <span class="telemetry-data" id="val-B">( 0.000, 0.000, 0.000)</span>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div class="telemetry-group">
+        <div class="telemetry-row telemetry-row--accent-k">
+          <span class="telemetry-symbol telemetry-symbol--k">κ(t)</span>
+          <span class="telemetry-data" id="val-kappa">0.0000 u⁻¹</span>
+        </div>
+        <div class="telemetry-row">
+          <span class="telemetry-symbol">ρ(t) = 1/κ</span>
+          <span class="telemetry-data" id="val-radius">0.000 u</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="mobile-toggle-bar">
+    <button type="button" class="btn" id="btn-mobile-controls">Controles</button>
+    <button type="button" class="btn" id="btn-mobile-telemetry">Datos Matemáticos</button>
+  </div>
+
+  <div class="viewport-footer">
+    <span><strong>Arrastrar izq.:</strong> Orbitar</span>
+    <span><strong>Rueda:</strong> Zoom</span>
+    <span><strong>Arrastrar der.:</strong> Desplazar</span>
+  </div>
+
+  <div class="modal-backdrop" id="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="guide-modal-title">Guía de Consulta: Cálculo Vectorial y Marco de Frenet-Serret</h2>
+        <button type="button" class="btn btn-compact" id="btn-close-guide">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <article class="concept-card">
+          <h3 class="concept-title">1. Función Vectorial</h3>
+          <p class="concept-def">Asigna a cada valor escalar de un parámetro real t un único vector en el espacio
+            tridimensional R³.</p>
+          <div class="concept-formula">r(t) = (x(t), y(t), z(t))</div>
+          <p class="concept-visual"><strong>En la simulación:</strong> Define las coordenadas espaciales exactas del
+            centro de masa del cohete en cada instante t.</p>
+        </article>
+
+        <article class="concept-card">
+          <h3 class="concept-title">2. Trayectoria en 3D</h3>
+          <p class="concept-def">Es el lugar geométrico (curva suave) trazado por el extremo del vector de posición r(t)
+            al variar t continuamente.</p>
+          <div class="concept-formula">C = { r(t) ∈ R³ : t ∈ [t_min, t_max] }</div>
+          <p class="concept-visual"><strong>En la simulación:</strong> Se representa mediante la línea continua, el
+            trazo claro indica el tramo recorrido y el tenue el pendiente.</p>
+        </article>
+
+        <article class="concept-card">
+          <h3 class="concept-title"><span class="swatch swatch--t"></span> 3. Vector Tangente Unitario T(t)</h3>
+          <p class="concept-def">Vector de magnitud 1 que apunta en la dirección instantánea del movimiento y es
+            tangente a la curva.</p>
+          <div class="concept-formula">T(t) = r'(t) / ||r'(t)||</div>
+          <p class="concept-visual"><strong>En la simulación:</strong> Flecha roja. Determina la orientación del eje
+            longitudinal (nariz) del cohete en todo momento.</p>
+        </article>
+
+        <article class="concept-card">
+          <h3 class="concept-title">4. Curvatura κ(t)</h3>
+          <p class="concept-def">Mide la rapidez con la que la curva cambia de dirección por unidad de longitud de arco.
+            Su inverso ρ = 1/κ es el radio de curvatura.</p>
+          <div class="concept-formula">κ(t) = ||r'(t) × r''(t)|| / ||r'(t)||³</div>
+          <p class="concept-visual"><strong>En la simulación:</strong> Valores altos de κ(t) corresponden a giros
+            cerrados, κ = 0 indica un tramo localmente recto.</p>
+        </article>
+
+        <article class="concept-card">
+          <h3 class="concept-title"><span class="swatch swatch--n"></span> 5. Vector Normal Principal N(t)</h3>
+          <p class="concept-def">Vector unitario perpendicular a T(t) que apunta hacia el centro de curvatura (hacia
+            donde gira la trayectoria).</p>
+          <div class="concept-formula">N(t) = T'(t) / ||T'(t)|| = B(t) × T(t)</div>
+          <p class="concept-visual"><strong>En la simulación:</strong> Flecha verde. Señala el interior de la curva y la
+            dirección de la aceleración centrípeta.</p>
+        </article>
+
+        <article class="concept-card">
+          <h3 class="concept-title"><span class="swatch swatch--b"></span> 6. Vector Binormal B(t)</h3>
+          <p class="concept-def">Vector unitario ortogonal tanto a T(t) como a N(t), completando un sistema de
+            referencia dextrógiro (regla de la mano derecha).</p>
+          <div class="concept-formula">B(t) = (r'(t) × r''(t)) / ||r'(t) × r''(t)||</div>
+          <p class="concept-visual"><strong>En la simulación:</strong> Flecha azul. Define el vector normal al plano
+            osculador (el plano que mejor aproxima la curva localmente).</p>
+        </article>
+
+        <article class="concept-card concept-card--full">
+          <h3 class="concept-title">7. Marco de Frenet-Serret y Movimiento del Cohete</h3>
+          <p class="concept-def">La base ortonormal móvil {T(t), N(t), B(t)} viaja con la partícula a lo largo de la
+            curva. Mientras los ejes X, Y, Z son fijos en el espacio, el triedro de Frenet-Serret describe la geometría
+            intrínseca local del desplazamiento: T indica el avance del cohete, N la dirección de viraje y B la
+            inclinación del plano de giro (torsión).</p>
+          <div class="concept-formula">T · N = 0, T · B = 0, N · B = 0, ||T|| = ||N|| = ||B|| = 1</div>
+        </article>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>
