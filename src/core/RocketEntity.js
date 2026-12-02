@@ -5,6 +5,7 @@ import * as THREE from 'three'
 export class RocketEntity {
   constructor(scene) {
     this.root = new THREE.Group();
+    this.flameGroup = new THREE.Group();
     this._upAxis = new THREE.Vector3(0, 1, 0);
 
     this._buildGeometry();
@@ -71,29 +72,83 @@ export class RocketEntity {
       this.root.add(finMesh);
     }
 
-    const flameGeo = new THREE.ConeGeometry(0.11, 0.58, 18);
-    flameGeo.translate(0, -0.29, 0);
-    const flameMat = new THREE.MeshBasicMaterial({
-      color: 0xf59e0b,
+    const outerFlameGeo = new THREE.ConeGeometry(0.135, 0.72, 20, 1, true);
+    outerFlameGeo.translate(0, -0.36, 0);
+    const outerFlameMat = new THREE.MeshBasicMaterial({
+      color: 0xff6b1a,
       transparent: true,
-      opacity: 0.82
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
     });
-    this.flameMesh = new THREE.Mesh(flameGeo, flameMat);
-    this.flameMesh.position.y = -0.62;
-    this.root.add(this.flameMesh);
+    this.outerFlameMesh = new THREE.Mesh(outerFlameGeo, outerFlameMat);
+
+    const midFlameGeo = new THREE.ConeGeometry(0.095, 0.5, 18, 1, true);
+    midFlameGeo.translate(0, -0.25, 0);
+    const midFlameMat = new THREE.MeshBasicMaterial({
+      color: 0xffbe2e,
+      transparent: true,
+      opacity: 0.88,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    this.midFlameMesh = new THREE.Mesh(midFlameGeo, midFlameMat);
+
+    const coreFlameGeo = new THREE.ConeGeometry(0.055, 0.28, 16);
+    coreFlameGeo.translate(0, -0.14, 0);
+    const coreFlameMat = new THREE.MeshBasicMaterial({
+      color: 0xfff7d6,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this.coreFlameMesh = new THREE.Mesh(coreFlameGeo, coreFlameMat);
+
+    this.flameGroup.position.y = -0.635;
+    this.flameGroup.add(this.outerFlameMesh, this.midFlameMesh, this.coreFlameMesh);
+    this.root.add(this.flameGroup);
   }
 
   updateTransform(position, tangent, isPlaying, elapsedSeconds) {
     this.root.position.copy(position);
     this.root.quaternion.setFromUnitVectors(this._upAxis, tangent);
 
+    this.flameGroup.visible = true;
+
     if (isPlaying) {
-      const pulse = 0.92 + 0.18 * Math.sin(elapsedSeconds * 28);
-      this.flameMesh.visible = true;
-      this.flameMesh.scale.set(1, pulse, 1);
+      const waveA = Math.sin(elapsedSeconds * 31);
+      const waveB = Math.sin(elapsedSeconds * 53 + 1.4);
+      const jitter = 0.14 * waveA + 0.07 * waveB;
+
+      const lengthScale = 1.04 + jitter;
+      const widthScale = 1.0 - 0.08 * waveA;
+
+      this.outerFlameMesh.scale.set(widthScale, lengthScale, widthScale);
+      this.outerFlameMesh.rotation.y = elapsedSeconds * 14;
+
+      this.midFlameMesh.scale.set(
+        widthScale * 0.96,
+        lengthScale * (0.94 + 0.06 * waveB),
+        widthScale * 0.96
+      );
+      this.midFlameMesh.rotation.y = -elapsedSeconds * 19;
+
+      this.coreFlameMesh.scale.set(
+        1.0 - 0.05 * waveB,
+        0.92 + 0.08 * waveA,
+        1.0 - 0.05 * waveB
+      );
     } else {
-      this.flameMesh.visible = true;
-      this.flameMesh.scale.set(0.75, 0.42, 0.75);
+      this.outerFlameMesh.scale.set(0.72, 0.36, 0.72);
+      this.outerFlameMesh.rotation.y = 0;
+
+      this.midFlameMesh.scale.set(0.7, 0.34, 0.7);
+      this.midFlameMesh.rotation.y = 0;
+
+      this.coreFlameMesh.scale.set(0.7, 0.32, 0.7);
     }
   }
 }
